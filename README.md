@@ -58,3 +58,37 @@ Il progetto include 34 test automatici `pytest` (unitari e di integrazione sugli
 ```bash
 python3 -m pytest
 ```
+## Schema Output JSON (`--output json`)
+
+Quando si utilizza `--output json`, lo strumento restituisce un oggetto JSON con due chiavi principali: `problemi` (elenco dei problemi rilevati) e `avvisi` (eventuali opzioni o costrutti non interpretati).
+
+```json
+{
+  "problemi": [
+    {
+      "codice": "F1",
+      "gravita": "media",
+      "riga": 9,
+      "causato_da":[5],
+      "descrizione": "Regola mai raggiunta: interamente coperta dalla regola a riga 5"
+    }
+  ],
+  "avvisi": [
+    "Riga 12: negazione su sorgente (! -s)"
+  ]
+}
+```
+
+### Campi di ciascun elemento in `problemi`
+- `codice` (`string`): codice identificativo del controllo (`"F1"`–`"F7"`).
+- `gravita` (`string`): livello di gravità (`"alta"`, `"media"`, `"bassa"`).
+- `riga` (`integer`): numero di riga nel file di configurazione originale in cui è definita la regola o l'oggetto coinvolto.
+- `causato_da` (`list[integer]`): numeri di riga delle regole che causano il problema (popolato per `F1`, `F2`, `F3`; lista vuota `[]` per gli altri controlli).
+- `descrizione` (`string`): spiegazione sintetica del problema rilevato.
+
+## Riferimenti alla Documentazione Fortinet (FortiOS CLI)
+
+Il parser FortiGate (`analizzatore/lettori/fortigate.py`) e gli esempi in `esempi/fortigate-*` seguono la sintassi ufficiale del CLI di FortiOS documentata su **Fortinet Docs Library** (*FortiOS CLI Reference*):
+- `config firewall address` e `config firewall addrgrp` — *FortiOS CLI Reference: firewall address / firewall addrgrp* (`://fortinet.com`)
+- `config firewall service custom` e `config firewall service group` — *FortiOS CLI Reference: firewall service custom / firewall service group* (`://fortinet.com`)
+- `config firewall policy` — *FortiOS CLI Reference: firewall policy* (`://fortinet.com`)

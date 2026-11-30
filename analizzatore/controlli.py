@@ -1,15 +1,12 @@
 from ipaddress import IPv4Network
-
 from analizzatore.confronto import is_rule_covered
 from analizzatore.modello import ANY_IP, ANY_PORT, Problem, Rule
-
 # Redes privadas estándar (para detectar tráfico hacia toda una red interna en F4)
 REDES_INTERNAS = [
     IPv4Network("10.0.0.0/8"),
     IPv4Network("172.16.0.0/12"),
     IPv4Network("192.168.0.0/16"),
 ]
-
 # Puertos sensibles de administración, sin cifrar o bases de datos (para F5)
 PUERTOS_PELIGROSOS = {
     21: "FTP",
@@ -29,7 +26,6 @@ PUERTOS_PELIGROSOS = {
     8443: "HTTPS-Mgmt",
     27017: "MongoDB",
 }
-
 # ==============================================================================
 # F1: Regla oscurata (tapada por una regla anterior con la MISMA acción)
 # ==============================================================================
@@ -47,7 +43,6 @@ def check_f1_oscurate(rules: list[Rule]) -> list[Problem]:
                 ))
                 break
     return problemi
-
 # ==============================================================================
 # F2: Regla en conflicto (cubierta por una regla anterior con la acción OPUESTA)
 # ==============================================================================
@@ -65,8 +60,6 @@ def check_f2_conflitto(rules: list[Rule]) -> list[Problem]:
                 ))
                 break
     return problemi
-
-
 # ==============================================================================
 # F3: Regla redundante (cubierta por una posterior con la misma acción sin bloqueo en medio)
 # ==============================================================================
@@ -89,9 +82,6 @@ def check_f3_ridondante(rules: list[Rule]) -> list[Problem]:
                 ))
                 break
     return problemi
-
-
-
 # ==============================================================================
 # F4: Regla demasiado permisiva (any -> any : any ACCEPT o externa -> interna)
 # ==============================================================================
@@ -146,7 +136,6 @@ def check_f4_permissive(
             ))
 
     return problemi
-
 # ==============================================================================
 # F5: Servicio peligroso expuesto desde una zona no fiable
 # ==============================================================================
@@ -191,9 +180,6 @@ def check_f5_servizi_pericolosi(
             ))
 
     return problemi
-
-
-
 # ==============================================================================
 # F7: Política de default abierta (cadena con ACCEPT y sin regla final de bloqueo)
 # ==============================================================================
