@@ -138,3 +138,19 @@ COMMIT
     regole, _, _ = parse_iptables(config)
     assert check_f3_ridondante(regole) == []
 
+def test_f5_detecta_todas_las_puertas_tcp_hacia_un_servidor():
+    config = """*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT DROP [0:0]
+-A FORWARD -i eth0 -d 10.5.0.10/32 -p tcp -j ACCEPT
+COMMIT
+"""
+    regole, _, _ = parse_iptables(config)
+    res = check_f5_servizi_pericolosi(regole, untrusted_ifaces=["eth0"])
+    assert len(res) == 1
+    assert res[0].code == "F5"
+    assert res[0].severity == "alta"
+    assert res[0].line_num == 5
+
+

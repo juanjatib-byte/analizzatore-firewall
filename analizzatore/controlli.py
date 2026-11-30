@@ -191,17 +191,21 @@ def check_f5_servizi_pericolosi(
         )
         if not da_zona_non_fidata:
             continue
-
+        if rule.protocol == "icmp":
+            continue
         # Buscamos si algún puerto peligroso cae dentro de los puertos permitidos por la regla
-        # (Ignoramos reglas de puerto 'all' 0-65535 si ya fueron marcadas como F4 demasiado permisivas,
-        # o solo reportamos si apunta a un rango específico o incluye puertos peligrosos)
         esposti = []
+        todo_puerto = rule.protocol == "all" and rule.dst_ports == ANY_PORT
+        es_interna = any(net in rule.dst_ips for net in REDES_INTERNAS)
+        es_coperta_da_f4 = todo_puerto and (
+            (rule.src_ips == ANY_IP and rule.dst_ips == ANY_IP)
+            or (da_zona_non_fidata and es_interna)
+        )
         for porta, nome in PUERTOS_PELIGROSOS.items():
             for rng in rule.dst_ports:
-                if rng.start <= porta <= rng.end and not (rng.start == 0 and rng.end == 65535):
+                if rng.start <= porta <= rng.end and not (rng.start == 0 and rng.end == 65535 and es_coperta_da_f4):
                     esposti.append(f"{nome} ({porta})")
                     break
-
         if esposti:
             servizi_str = ", ".join(esposti[:4])
             problemi.append(Problem(
@@ -210,7 +214,6 @@ def check_f5_servizi_pericolosi(
                 line_num=rule.line_num,
                 description=f"Servizio pericoloso esposto da zona non fidata: {servizi_str}",
             ))
-
     return problemi
 # ==============================================================================
 # F7: Política de default abierta (cadena con ACCEPT y sin regla final de bloqueo)
