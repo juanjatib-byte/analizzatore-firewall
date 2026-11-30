@@ -158,8 +158,8 @@ def parse_iptables(text: str) -> tuple[list[Rule], dict[str, tuple[str, int]], l
                     warnings.append(f"Riga {line_num}: modulo iptables '{mod}' non interpretato")
                 i += 2
             elif tok in ("--state", "--ctstate") and i + 1 < len(tokens):
-                states = tokens[i + 1].upper().split(",")
-                if "ESTABLISHED" in states or "RELATED" in states:
+                states = [s.strip() for s in tokens[i + 1].upper().split(",") if s.strip()]
+                if states and all(s in ("ESTABLISHED", "RELATED") for s in states):
                     is_established = True
                 i += 2
             else:
