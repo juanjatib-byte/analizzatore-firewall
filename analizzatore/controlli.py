@@ -71,6 +71,23 @@ def check_f2_conflitto(rules: list[Rule]) -> list[Problem]:
 # ==============================================================================
 # F3: Regla redundante (cubierta por una posterior con la misma acción sin bloqueo en medio)
 # ==============================================================================
+def _rules_overlap(r1: Rule, r2: Rule) -> bool:
+    """Devuelve True si dos reglas comparten al menos un paquete en común."""
+    if r1.chain != r2.chain:
+        return False
+    if r1.in_iface != "any" and r2.in_iface != "any" and r1.in_iface != r2.in_iface:
+        return False
+    if r1.out_iface != "any" and r2.out_iface != "any" and r1.out_iface != r2.out_iface:
+        return False
+    if r1.protocol != "all" and r2.protocol != "all" and r1.protocol != r2.protocol:
+        return False
+    if not any(a.overlaps(b) for a in r1.src_ips for b in r2.src_ips):
+        return False
+    if not any(a.overlaps(b) for a in r1.dst_ips for b in r2.dst_ips):
+        return False
+    if not any(p1.start <= p2.end and p2.start <= p1.end for p1 in r1.dst_ports for p2 in r2.dst_ports):
+        return False
+    return True
 def check_f3_ridondante(rules: list[Rule]) -> list[Problem]:
     problemi = []
     for i, rule in enumerate(rules):
@@ -80,8 +97,8 @@ def check_f3_ridondante(rules: list[Rule]) -> list[Problem]:
             next_rule = rules[j]
             if next_rule.negate_src or next_rule.negate_dst:
                 continue
-            # Si hay una regla en medio con acción opuesta que cubre este tráfico, paramos
-            if next_rule.action != rule.action and is_rule_covered(rule, next_rule):
+            # Si hay una regla en medio con acción opuesta que se solapa aunque sea parcialmente, paramos
+            if next_rule.action != rule.action and _rules_overlap(rule, next_rule):
                 break
             # Si una regla posterior tiene la misma acción y cubre toda esta regla, esta sobra
             if next_rule.action == rule.action and is_rule_covered(rule, next_rule):

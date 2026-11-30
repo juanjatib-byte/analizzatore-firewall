@@ -125,3 +125,16 @@ COMMIT
     assert check_f1_oscurate(regole) == []
     assert check_f4_permissive(regole) == []
 
+def test_f3_no_salta_si_hay_drop_parcial_en_medio():
+    config = """*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT DROP [0:0]
+-A FORWARD -s 10.1.1.0/24 -d 10.9.9.9/32 -p tcp --dport 22 -j ACCEPT
+-A FORWARD -s 10.1.1.5/32 -d 10.9.9.9/32 -p tcp --dport 22 -j DROP
+-A FORWARD -s 10.0.0.0/8 -d 10.9.9.9/32 -p tcp --dport 22 -j ACCEPT
+COMMIT
+"""
+    regole, _, _ = parse_iptables(config)
+    assert check_f3_ridondante(regole) == []
+
