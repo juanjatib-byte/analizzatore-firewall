@@ -32,7 +32,11 @@ PUERTOS_PELIGROSOS = {
 def check_f1_oscurate(rules: list[Rule]) -> list[Problem]:
     problemi = []
     for i, rule in enumerate(rules):
+        if rule.negate_src or rule.negate_dst:
+            continue
         for prev in rules[:i]:
+            if prev.negate_src or prev.negate_dst:
+                continue
             if prev.action == rule.action and is_rule_covered(rule, prev):
                 problemi.append(Problem(
                     code="F1",
@@ -49,7 +53,11 @@ def check_f1_oscurate(rules: list[Rule]) -> list[Problem]:
 def check_f2_conflitto(rules: list[Rule]) -> list[Problem]:
     problemi = []
     for i, rule in enumerate(rules):
+        if rule.negate_src or rule.negate_dst:
+            continue
         for prev in rules[:i]:
+            if prev.negate_src or prev.negate_dst:
+                continue
             if prev.action != rule.action and is_rule_covered(rule, prev):
                 problemi.append(Problem(
                     code="F2",
@@ -66,8 +74,12 @@ def check_f2_conflitto(rules: list[Rule]) -> list[Problem]:
 def check_f3_ridondante(rules: list[Rule]) -> list[Problem]:
     problemi = []
     for i, rule in enumerate(rules):
+        if rule.negate_src or rule.negate_dst:
+            continue
         for j in range(i + 1, len(rules)):
             next_rule = rules[j]
+            if next_rule.negate_src or next_rule.negate_dst:
+                continue
             # Si hay una regla en medio con acción opuesta que cubre este tráfico, paramos
             if next_rule.action != rule.action and is_rule_covered(rule, next_rule):
                 break
@@ -101,7 +113,8 @@ def check_f4_permissive(
     for rule in rules:
         if rule.action != "ACCEPT":
             continue
-        if rule.in_iface == "lo" or rule.out_iface == "lo" or rule.is_established:
+        if rule.in_iface == "lo" or rule.out_iface == "lo" or rule.is_established or rule.negate_src or rule.negate_dst:
+
             continue
 
         todo_puerto = rule.protocol == "all" and rule.dst_ports == ANY_PORT
@@ -150,6 +163,8 @@ def check_f5_servizi_pericolosi(
 
     for rule in rules:
         if rule.action != "ACCEPT":
+            continue
+        if rule.in_iface == "lo" or rule.out_iface == "lo" or rule.is_established or rule.negate_src or rule.negate_dst:
             continue
 
         # Comprobamos si el tráfico viene de una red o interfaz no fiable

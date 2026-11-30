@@ -104,3 +104,24 @@ COMMIT
     assert res_f1[0].code == "F1"
     assert res_f1[0].line_num == 6
     assert res_f1[0].caused_by == [5]
+
+def test_f5_ignora_loopback_y_established():
+    r_lo = Rule(id="1", line_num=4, chain="INPUT", action="ACCEPT", in_iface="lo", protocol="tcp", dst_ports=[PortRange(3306, 3306)])
+    r_est = Rule(id="2", line_num=5, chain="INPUT", action="ACCEPT", is_established=True, protocol="tcp", dst_ports=[PortRange(22, 22)])
+    assert check_f5_servizi_pericolosi([r_lo, r_est]) == []
+
+
+def test_negacion_no_produce_falsos_positivos():
+    config = """*filter
+:INPUT DROP [0:0]
+:FORWARD DROP [0:0]
+:OUTPUT DROP [0:0]
+-A FORWARD ! -s 10.0.0.0/8 -p tcp --dport 443 -j ACCEPT
+-A FORWARD -s 10.1.0.0/16 -p tcp --dport 443 -j ACCEPT
+COMMIT
+"""
+    regole, _, avvisi = parse_iptables(config)
+    assert any("negazione" in a for a in avvisi)
+    assert check_f1_oscurate(regole) == []
+    assert check_f4_permissive(regole) == []
+
